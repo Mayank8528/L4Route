@@ -1,0 +1,21 @@
+listeners:
+  - name: user-service-listener
+    listen_addr: "0.0.0.0:9001"
+    pool: user-service-pool
+    max_connections: 1000      # Support up to 1000 connections
+
+pools:
+  user-service-pool:
+    strategy: round_robin
+    backends:
+      - "127.0.0.1:10001"
+    interval_ms: 10000
+    failure_threshold: 3
+    recovery_threshold: 2
+    dial_timeout_ms: 500
+
+max_connections_global: 2000
+idle_timeout_ms: 60000
+
+rate_limit:
+  enabled: false

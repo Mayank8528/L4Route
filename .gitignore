@@ -1,0 +1,57 @@
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.*
+
+# Build / cache
+dist/
+build/
+out/
+tmp/
+temp/
+.cache/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Misc
+coverage/
+.coverage
+.claude
+dev_collaboration_plan.md
+
+# Rust
+target/
+
+# Development docs (not part of project source)
+dev_collaboration_plan.md
+MILESTONE*.md
+*_collaboration_plan.md
+DEMO_GUIDE.md
+DEMO_CHEATSHEET.md
+PRESENTATION_OUTLINE.md
+traffic-gateway-user-side-requirements.md

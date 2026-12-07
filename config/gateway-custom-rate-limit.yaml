@@ -1,0 +1,27 @@
+# Example configuration with custom rate limiting
+# This config shows aggressive rate limiting for demo purposes
+
+listeners:
+  - name: service-1
+    listen_addr: "0.0.0.0:9001"
+    pool: service-1-pool
+
+pools:
+  service-1-pool:
+    strategy: round_robin
+    backends:
+      - "127.0.0.1:10001"
+      - "127.0.0.1:10002"
+    interval_ms: 2000
+    failure_threshold: 3
+    recovery_threshold: 2
+    dial_timeout_ms: 500
+
+max_connections_global: 5000
+idle_timeout_ms: 60000
+
+# Custom rate limiting - more aggressive for demo
+rate_limit:
+  enabled: true
+  max_conns_per_ip: 10   # Only 10 connections per IP
+  window_ms: 1000         # Per 1 second window

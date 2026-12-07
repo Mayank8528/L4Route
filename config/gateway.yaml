@@ -1,0 +1,85 @@
+# ==============================================================================
+# L4Route Reverse Proxy & Gateway - Default Active Configuration
+# ==============================================================================
+
+config_version: 1
+
+# Operational Limits & Backpressure
+max_connections_global: 50000
+idle_timeout_ms: 60000
+blocked_ips_path: "config/blocked_ips.json"
+
+# Global Rate Limiting (Token Bucket Fallback)
+rate_limit:
+  enabled: true
+  max_conns_per_ip: 50
+  window_ms: 1000
+
+# Access Control Lists
+blacklist:
+  enabled: false
+  ips:
+    - "192.168.1.100"
+    - "10.0.0.0/8"
+
+whitelist:
+  enabled: false
+  ips:
+    - "127.0.0.1"
+
+# Admin Server & Metrics Exposition
+admin:
+  bind: "127.0.0.1"
+  port: 9090
+
+# Logging Format ("text" or "json")
+logging:
+  format: "text"
+
+# Listeners
+listeners:
+  - name: service-1-tcp
+    listen_addr: "0.0.0.0:9001"
+    pool: service-1-pool
+    max_connections: 2000
+    protocol: tcp
+
+  - name: service-2-tcp
+    listen_addr: "0.0.0.0:9002"
+    pool: service-2-pool
+    max_connections: 3000
+    protocol: tcp
+
+  # - name: udp-media-service
+  #   listen_addr: "0.0.0.0:9009"
+  #   pool: udp-test-pool
+  #   protocol: udp
+  #   rate_limit:
+  #     enabled: true
+  #     max_conns_per_ip: 500
+  #     window_ms: 1000
+
+# Backend Server Pools
+pools:
+  service-1-pool:
+    strategy: round_robin
+    backends:
+      - "127.0.0.1:10001"
+      - "127.0.0.1:10002"
+      - "127.0.0.1:10003"
+    interval_ms: 2000
+    failure_threshold: 3
+    recovery_threshold: 2
+    dial_timeout_ms: 2000
+    protocol: tcp
+
+  service-2-pool:
+    strategy: least_connections
+    backends:
+      - "127.0.0.1:20001"
+      - "127.0.0.1:20002"
+    interval_ms: 5000
+    failure_threshold: 3
+    recovery_threshold: 2
+    dial_timeout_ms: 2000
+    protocol: tcp

@@ -1,0 +1,55 @@
+# Scaled-up configuration for demo (if judges ask)
+# Just copy this over gateway.yaml to show scalability
+
+listeners:
+  - name: service-1
+    listen_addr: "0.0.0.0:9001"
+    pool: service-1-pool
+  - name: service-2
+    listen_addr: "0.0.0.0:9002"
+    pool: service-2-pool
+  - name: service-3
+    listen_addr: "0.0.0.0:9003"
+    pool: service-3-pool
+
+pools:
+  service-1-pool:
+    strategy: round_robin
+    backends:
+      - "127.0.0.1:10001"
+      - "127.0.0.1:10002"
+      - "127.0.0.1:10003"
+      - "127.0.0.1:10004"
+    interval_ms: 2000
+    failure_threshold: 3
+    recovery_threshold: 2
+    dial_timeout_ms: 500
+  
+  service-2-pool:
+    strategy: least_connections
+    backends:
+      - "127.0.0.1:20001"
+      - "127.0.0.1:20002"
+      - "127.0.0.1:20003"
+    interval_ms: 2000
+    failure_threshold: 3
+    recovery_threshold: 2
+    dial_timeout_ms: 500
+  
+  service-3-pool:
+    strategy: round_robin
+    backends:
+      - "127.0.0.1:30001"
+      - "127.0.0.1:30002"
+    interval_ms: 2000
+    failure_threshold: 3
+    recovery_threshold: 2
+    dial_timeout_ms: 500
+
+max_connections_global: 5000
+idle_timeout_ms: 60000
+# Rate limiting (per-IP connection limits)
+rate_limit:
+  enabled: true
+  max_conns_per_ip: 100
+  window_ms: 1000

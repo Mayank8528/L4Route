@@ -1,0 +1,259 @@
+{
+  "test_config": {
+    "gateway_host": "127.0.0.1",
+    "gateway_port": 9001,
+    "protocol": "tcp",
+    "num_clients": 100,
+    "duration": 60,
+    "ramp_up": 10
+  },
+  "summary": {
+    "successful_connections": 0,
+    "failed_connections": 100,
+    "total_requests": 0,
+    "total_bytes_sent": 0,
+    "total_bytes_received": 0,
+    "avg_response_time_ms": 0,
+    "requests_per_second": 0.0
+  },
+  "response_times": [],
+  "errors": {
+    "Connection refused": 100
+  },
+  "timeline": [
+    {
+      "timestamp": 0.0013720989227294922,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 0,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 1.0019018650054932,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 0,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 2.002284288406372,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 0,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 3.0055794715881348,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 10,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 4.008089065551758,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 20,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 5.00956130027771,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 30,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 6.010248184204102,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 40,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 7.011487007141113,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 50,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 8.011754751205444,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 60,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 9.012437582015991,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 70,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 10.012760162353516,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 80,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 11.013182163238525,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 90,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 12.01445984840393,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 13.015116214752197,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 14.015527486801147,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 15.01606822013855,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 16.016557693481445,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 17.017271280288696,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 18.017454624176025,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 19.017799139022827,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 20.01814293861389,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 21.01857566833496,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 22.01883053779602,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 23.019311666488647,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 24.019750356674194,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    },
+    {
+      "timestamp": 25.020559310913086,
+      "active_connections": 0,
+      "total_requests": 0,
+      "successful_connections": 0,
+      "failed_connections": 100,
+      "bytes_sent": 0,
+      "bytes_received": 0
+    }
+  ]
+}

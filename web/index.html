@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>L4Route — L4 Traffic Gateway Control Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="/admin/styles.css">
+</head>
+<body>
+    <div id="offline-overlay">
+        <div>Connection Lost</div>
+        <div style="font-size: 0.8rem; font-weight: 500; color: var(--text-muted);">Retrying to establish communication loop...</div>
+    </div>
+
+    <!-- Full-width Header (Critical Alerts) -->
+    <div id="page-header" class="normal-state">
+        <div class="header-alert-content" id="header-alert-content">
+            <span class="header-brand-title" style="font-size: 1.1rem;">L4Route</span>
+            <span class="header-brand-env" style="margin-left: 0.5rem;">Control Center</span>
+        </div>
+        <button class="header-check-btn" onclick="navigateToUnhealthyPools()" id="header-check-btn" style="display: none;">
+            🔍 CHECK NOW
+        </button>
+    </div>
+
+    <div id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-title">
+                <span class="brand-dot"></span>
+                <span>L4 Gateway</span>
+            </div>
+            <div class="brand-env">env: demo</div>
+        </div>
+        <ul class="nav-list">
+            <li class="nav-item active" onclick="showPanel('overview')">Overview</li>
+            <li class="nav-item" onclick="showPanel('services')">Services & Pools</li>
+            <li class="nav-item" onclick="showPanel('routing')">Routing Rules</li>
+            <li class="nav-item" onclick="showPanel('access')">Access Control</li>
+            <li class="nav-item" onclick="showPanel('events')">Live Events</li>
+            <li class="nav-item" onclick="showPanel('config')">Config</li>
+        </ul>
+    </div>
+
+    <div id="main-content">
+        <!-- PANEL: OVERVIEW -->
+        <div id="panel-overview" class="panel-section active">
+            <div class="panel-header">
+                <h1 class="panel-title">Overview</h1>
+            </div>
+
+            <!-- Metric Cards Grid -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Total Backends</div>
+                    <div class="metric-value" id="metric-total-backends">0</div>
+                    <div class="metric-subtitle">Across all pools</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-label">Healthy Backends</div>
+                    <div class="metric-value healthy" id="metric-healthy-backends">0</div>
+                    <div class="metric-subtitle" id="metric-healthy-subtitle">All systems operational</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-label">Active Connections</div>
+                    <div class="metric-value" id="metric-active-connections">0</div>
+                    <div class="metric-subtitle" id="metric-connections-subtitle">Current load</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-label">Service Pools</div>
+                    <div class="metric-value" id="metric-total-pools">0</div>
+                    <div class="metric-subtitle">Configured services</div>
+                </div>
+            </div>
+
+            <!-- Real-time Traffic Graph -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Real-Time Performance Monitor</h2>
+                    <div style="display: flex; gap: 1rem; align-items: center;">
+                        <select id="graph-timeframe" class="form-select" onchange="changeGraphTimeframe()" style="min-width: 120px;">
+                            <option value="60">Last 2 min</option>
+                            <option value="180">Last 6 min</option>
+                            <option value="300">Last 10 min</option>
+                        </select>
+                        <button class="btn-action" onclick="toggleGraphPause()" id="btn-graph-pause">
+                            <span id="pause-icon">⏸</span> Pause
+                        </button>
+                        <span class="badge badge-healthy" id="graph-status-badge" style="padding: 0.3rem 0.6rem;">
+                            <span style="display: inline-block; width: 8px; height: 8px; background-color: #16a34a; border-radius: 50%; margin-right: 0.3rem; animation: pulse 2s infinite;"></span>
+                            Live
+                        </span>
+                    </div>
+                </div>
+                <div style="position: relative; height: 350px; padding: 1rem 0;">
+                    <canvas id="traffic-chart"></canvas>
+                </div>
+                <div style="display: flex; justify-content: space-around; align-items: center; gap: 1.5rem; margin-top: 0.75rem; padding: 0.75rem 1rem; background-color: #fafafa; border-top: 1px solid var(--border-color); border-radius: 0 0 2px 2px;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 8px; height: 8px; background-color: #2563eb; border-radius: 2px;"></div>
+                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted);">Active Connections:</span>
+                        <span style="font-size: 0.9rem; font-weight: 700; font-family: var(--font-mono); color: #2563eb;" id="graph-stat-connections">0</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 8px; height: 8px; background-color: #16a34a; border-radius: 2px;"></div>
+                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted);">Healthy:</span>
+                        <span style="font-size: 0.9rem; font-weight: 700; font-family: var(--font-mono); color: #16a34a;" id="graph-stat-healthy">0</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 8px; height: 8px; background-color: #dc2626; border-radius: 2px;"></div>
+                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted);">Unhealthy:</span>
+                        <span style="font-size: 0.9rem; font-weight: 700; font-family: var(--font-mono); color: #dc2626;" id="graph-stat-unhealthy">0</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 8px; height: 8px; background-color: #f59e0b; border-radius: 2px;"></div>
+                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted);">Data Points:</span>
+                        <span style="font-size: 0.9rem; font-weight: 700; font-family: var(--font-mono); color: #f59e0b;" id="graph-stat-datapoints">0</span>
+                    </div>
+                </div>
+            </div>
+            
+
+            <div class="card permits-container">
+                <div class="permits-header">
+                    <span>Gateway capacity utilization (active permits)</span>
+                    <span id="overview-permits-text">0 / 0 active connections</span>
+                </div>
+                <div class="permits-bar">
+                    <div class="permits-fill" id="overview-permits-fill"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Service Pool Health Strips</h2>
+                </div>
+                <table id="overview-pools-table">
+                    <thead>
+                        <tr>
+                            <th>Service Pool</th>
+                            <th>Active Strategy</th>
+                            <th>Healthy Nodes</th>
+                            <th>Active Conns</th>
+                            <th>Status State</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Service strip rows injected -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Recent Critical Incidents & Warnings</h2>
+                </div>
+                <table id="overview-critical-events-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Severity</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Logs injected -->
+                    </tbody>
+                </table>
+                <div style="text-align: right; margin-top: 0.5rem;">
+                    <button class="btn-text" onclick="showPanel('events')">View full live log console</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL: SERVICES & POOLS -->
+        <div id="panel-services" class="panel-section">
+            <div class="panel-header">
+                <h1 class="panel-title">Services & Pools</h1>
+            </div>
+            <div id="services-list-container">
+                <!-- Service collapsible elements injected -->
+            </div>
+        </div>
+
+        <!-- PANEL: ROUTING RULES -->
+        <div id="panel-routing" class="panel-section">
+            <div class="panel-header">
+                <h1 class="panel-title">Routing Precedence Rules</h1>
+            </div>
+            <div class="card">
+                <table id="routing-rules-table">
+                    <thead>
+                        <tr>
+                            <th>Precedence</th>
+                            <th>Matching Conditions</th>
+                            <th>Target Destination Pool</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Rules rows injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PANEL: ACCESS CONTROL -->
+        <div id="panel-access" class="panel-section">
+            <div class="panel-header">
+                <h1 class="panel-title">Access Control & Security Rules</h1>
+            </div>
+
+            <div class="tabs-header">
+                <button class="tab-button active" id="btn-tab-blacklist" onclick="showAccessTab('blacklist')">Blacklist</button>
+                <button class="tab-button" id="btn-tab-whitelist" onclick="showAccessTab('whitelist')">Whitelist</button>
+                <button class="tab-button" id="btn-tab-rate-limits" onclick="showAccessTab('rate-limits')">Rate Limits</button>
+                <button class="tab-button" id="btn-tab-auto-blocked" onclick="showAccessTab('auto-blocked')">Auto-Blocked</button>
+            </div>
+
+            <!-- SUB-TAB: BLACKLIST -->
+            <div id="tab-blacklist" class="tab-content-pane active">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Add Manual IP Blacklist Entry</h2>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">IP Address / CIDR Block</label>
+                            <input type="text" class="form-input" id="blacklist-input-ip" placeholder="e.g. 192.168.1.100 or 10.0.0.0/24">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Note / Rationale</label>
+                            <input type="text" class="form-input" id="blacklist-input-note" placeholder="Incident #449" style="width: 300px;">
+                        </div>
+                        <button class="btn-action" onclick="addManualBlacklist()">Block Entry</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Configured Manual IP Blacklist</h2>
+                    </div>
+                    <table id="blacklist-table">
+                        <thead>
+                            <tr>
+                                <th>IP Address / CIDR Range</th>
+                                <th>Administrative Notes</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Blacklist entries injected -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SUB-TAB: WHITELIST -->
+            <div id="tab-whitelist" class="tab-content-pane">
+                <div id="whitelist-alert-region">
+                    <!-- Whitelist alert injected if enabled -->
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Whitelisted Addresses / Networks</h2>
+                    </div>
+                    <table id="whitelist-table">
+                        <thead>
+                            <tr>
+                                <th>IP Address / CIDR Range</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Whitelist entries injected -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SUB-TAB: RATE LIMITS -->
+            <div id="tab-rate-limits" class="tab-content-pane">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Sliding Window Rate Limit Configuration</h2>
+                    </div>
+                    <table id="rate-limits-config-table">
+                        <thead>
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Configured Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Rate limit params -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Top Offenders (Approaching Limits)</h2>
+                    </div>
+                    <table id="rate-limit-offenders-table">
+                        <thead>
+                            <tr>
+                                <th>Client IP Address</th>
+                                <th>Current Request Counter</th>
+                                <th>Safety Limit Threshold</th>
+                                <th>Threshold Gauge</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Offenders injected -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SUB-TAB: AUTO-BLOCKED -->
+            <div id="tab-auto-blocked" class="tab-content-pane">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Active Dynamic Auto-Blocked Clients</h2>
+                    </div>
+                    <table id="auto-blocked-table">
+                        <thead>
+                            <tr>
+                                <th>Abusing IP</th>
+                                <th>Trigger Trigger</th>
+                                <th>Escalation level</th>
+                                <th>Lease Duration Remaining</th>
+                                <th>Repeat Offender</th>
+                                <th>Administrative Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Auto-blocked IPs injected -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL: LIVE EVENTS -->
+        <div id="panel-events" class="panel-section">
+            <div class="panel-header">
+                <h1 class="panel-title">Live System Event Log Console</h1>
+            </div>
+
+            <div class="events-filters-bar">
+                <div class="filter-checkbox-group">
+                    <span style="font-weight: 700; text-transform: uppercase; font-size: 0.75rem; color: var(--text-muted);">Severity:</span>
+                    <label class="filter-checkbox-label">
+                        <input type="checkbox" id="filter-severity-info" checked onclick="renderLiveConsole()"> INFO
+                    </label>
+                    <label class="filter-checkbox-label">
+                        <input type="checkbox" id="filter-severity-warn" checked onclick="renderLiveConsole()"> WARN
+                    </label>
+                    <label class="filter-checkbox-label">
+                        <input type="checkbox" id="filter-severity-error" checked onclick="renderLiveConsole()"> ERROR
+                    </label>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:0.5rem;">
+                    <span style="font-weight: 700; text-transform: uppercase; font-size: 0.75rem; color: var(--text-muted);">Service Pool:</span>
+                    <select class="form-select" id="filter-service-select" onchange="renderLiveConsole()">
+                        <option value="all">ALL POOLS</option>
+                    </select>
+                </div>
+
+                <div style="margin-left: auto;">
+                    <label class="filter-checkbox-label" style="font-weight: 600;">
+                        <input type="checkbox" id="console-auto-scroll" checked> AUTO-SCROLL
+                    </label>
+                </div>
+                <button class="btn-action" onclick="clearLiveConsole()">Clear Console</button>
+            </div>
+
+            <div class="console-container" id="live-console">
+                <!-- Log entries injected -->
+            </div>
+        </div>
+
+        <!-- PANEL: CONFIG -->
+        <div id="panel-config" class="panel-section">
+            <div class="panel-header">
+                <h1 class="panel-title">Gateway Configuration</h1>
+            </div>
+
+            <div class="card" id="config-reload-card">
+                <!-- Reload status goes here -->
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Active YAML Configuration File View</h2>
+                </div>
+                <div class="yaml-block" id="config-yaml-block">
+                    <!-- Config yaml injected -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TIER 3 MODAL: MAKE AUTO-BLOCK PERMANENT -->
+    <div class="modal-overlay" id="modal-permanent">
+        <div class="modal-box" style="border: 2px solid var(--color-critical);">
+            <div class="modal-header" style="color: var(--color-critical);">Confirm Permanent IP Block</div>
+            <div class="modal-body">
+                This cannot be undone from this dashboard — only by editing <strong>blocked_ips.json</strong> directly on the gateway host.
+            </div>
+            <div class="modal-footer">
+                <button class="btn-action" onclick="closeModal('modal-permanent')">Cancel</button>
+                <button class="btn-action btn-confirm-dark" id="modal-permanent-confirm-btn">Confirm Permanent Block</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script src="/admin/app.js"></script>
+</body>
+</html>

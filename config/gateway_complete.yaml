@@ -1,0 +1,186 @@
+# ==============================================================================
+# L4Route Reverse Proxy & Gateway - Complete Master Configuration
+# ==============================================================================
+# This file showcases every available configuration knob, protocol option,
+# load-balancing strategy, security filter, and multi-tiered rate limiting rule.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. SCHEMA VERSION & GLOBAL OPERATIONAL LIMITS
+# ------------------------------------------------------------------------------
+
+config_version: 1
+
+# Backpressure and global limits
+max_connections_global: 100000   # Max concurrent connections/sessions across the entire gateway
+idle_timeout_ms: 60000           # Idle connection/session timeout before reaper eviction (60 sec)
+
+# Path to persist permanent AutoBlocker bans across gateway restarts
+blocked_ips_path: "config/blocked_ips.json"
+
+
+# ------------------------------------------------------------------------------
+# 2. GLOBAL RATE LIMITING (Token Bucket - Fallback Default)
+# ------------------------------------------------------------------------------
+rate_limit:
+  enabled: true
+  max_conns_per_ip: 10000        # Max tokens per IP (set high for single-machine 3000+ client load testing)
+  window_ms: 1000                # Refill window (10,000 tokens per second)
+
+
+# ------------------------------------------------------------------------------
+# 3. ACCESS CONTROL LISTS (Blacklist & Whitelist)
+# ------------------------------------------------------------------------------
+# Blacklist: Instantly drops matching IPs / CIDR subnets at the network edge
+blacklist:
+  enabled: true
+  countries:
+    - "CN"                       # ISO Country Code: China
+    - "RU"                       # ISO Country Code: Russia
+  ips:
+    #- "127.0.0.1"
+    - "192.168.1.100"
+    - "10.0.0.0/8"
+
+# Whitelist: When enabled, ONLY matching IPs / CIDR subnets / Countries are permitted
+whitelist:
+  enabled: false
+  countries:
+    - "US"                       # ISO Country Code: United States
+    - "IN"                       # ISO Country Code: India
+  ips:
+    - "127.0.0.1"
+    - "192.168.0.0/16"
+
+
+# ------------------------------------------------------------------------------
+# 4. ADMIN SERVER & PROMETHEUS METRICS ENDPOINT
+# ------------------------------------------------------------------------------
+admin:
+  bind: "127.0.0.1"              # Admin server listening interface
+  port: 9090                     # Admin server port (Exposes /metrics, /healthz, /admin)
+  #api_key: "secret-admin-key-l4route" # Optional Bearer token authentication for admin APIs
+
+
+# ------------------------------------------------------------------------------
+# 5. LOGGING CONFIGURATION
+# ------------------------------------------------------------------------------
+logging:
+  format: "text"                 # Options: "text" (human-readable) or "json" (structured SIEM format)
+
+
+# ------------------------------------------------------------------------------
+# 6. LISTENERS (TCP, UDP, Dual-Stack & Multi-Tiered Rate Limiting Overrides)
+# ------------------------------------------------------------------------------
+listeners:
+  # --- Tier 1: Standard Web Traffic (TCP + Global Rate Limit Fallback) ---
+  - name: web-http-listener
+    listen_addr: "0.0.0.0:8080"
+    pool: web-http-pool
+    max_connections: 5000
+    protocol: tcp
+
+  # --- Tier 2: High-Throughput UDP Streaming (Per-Listener Rate Limit Override) ---
+  - name: streaming-udp-listener
+    listen_addr: "0.0.0.0:9009"
+    pool: udp-media-pool
+    max_connections: 10000
+    protocol: udp
+    rate_limit:                  # Custom per-listener override for high UDP volume
+      enabled: true
+      max_conns_per_ip: 500      # Allows up to 500 burst tokens/sec per IP
+      window_ms: 1000
+
+  # --- Tier 3: Sensitive Auth API (Strict Per-Listener Rate Limit Override) ---
+  - name: auth-api-listener
+    listen_addr: "0.0.0.0:9000"
+    pool: auth-service-pool
+    max_connections: 500
+    protocol: tcp
+    rate_limit:                  # Strict rate limit override to prevent brute-force attacks
+      enabled: true
+      max_conns_per_ip: 5        # Only 5 attempts allowed
+      window_ms: 60000           # Per 60 seconds (1 minute)
+
+  # --- Tier 4: Dual-Protocol Listener (Binds both TCP and UDP on same port) ---
+  - name: dual-dns-service
+    listen_addr: "0.0.0.0:9053"
+    pool: dns-backend-pool
+    max_connections: 2000
+    protocol: both
+
+  # --- Tier 5: TLS SNI-Based Domain Routing Listener ---
+  - name: sni-routing-listener
+    listen_addr: "0.0.0.0:8443"
+    pool: web-http-pool          # Fallback pool if SNI header doesn't match
+    protocol: tcp
+    sni_rules:
+      "api.example.com": auth-service-pool
+      "*.internal.local": internal-backend-pool
+
+
+# ------------------------------------------------------------------------------
+# 7. BACKEND POOLS & LOAD BALANCING STRATEGIES
+# ------------------------------------------------------------------------------
+pools:
+  # Strategy 1: Round Robin (Distributes requests sequentially across healthy backends)
+  web-http-pool:
+    strategy: round_robin
+    backends:
+      - "127.0.0.1:10001"
+      - "127.0.0.1:10002"
+      - "127.0.0.1:10003"
+    interval_ms: 2000            # Health check interval
+    failure_threshold: 3        # Consecutive failures to mark DOWN
+    recovery_threshold: 2       # Consecutive successes to mark UP
+    dial_timeout_ms: 1000       # Connection attempt timeout
+    protocol: tcp
+
+  # Strategy 2: Least Connections (Routes to backend with fewest active connections)
+  auth-service-pool:
+    strategy: least_connections
+    backends:
+      - "127.0.0.1:20001"
+      - "127.0.0.1:20002"
+    interval_ms: 3000
+    failure_threshold: 3
+    recovery_threshold: 2
+    dial_timeout_ms: 1500
+    protocol: tcp
+
+  # Strategy 3: IP Hash (Sticky sessions based on Client IP address hash)
+  udp-media-pool:
+    strategy: ip_hash
+    backends:
+      - "127.0.0.1:11001"
+      - "127.0.0.1:11002"
+      #- "127.0.0.1:11003"
+    interval_ms: 1000
+    failure_threshold: 3
+    recovery_threshold: 2
+    dial_timeout_ms: 500
+    protocol: udp
+
+  # Strategy 4: Random (Picks a random healthy backend instance)
+  internal-backend-pool:
+    strategy: random
+    backends:
+      - "127.0.0.1:30001"
+      - "127.0.0.1:30002"
+    interval_ms: 5000
+    failure_threshold: 3
+    recovery_threshold: 2
+    dial_timeout_ms: 2000
+    protocol: tcp
+
+  # Strategy 5: Random Least Connections (Picks 2 random backends & chooses the least loaded)
+  dns-backend-pool:
+    strategy: random_least_connections
+    backends:
+      - "127.0.0.1:53531"
+      - "127.0.0.1:53532"
+    interval_ms: 1000
+    failure_threshold: 2
+    recovery_threshold: 2
+    dial_timeout_ms: 500
+    protocol: udp
